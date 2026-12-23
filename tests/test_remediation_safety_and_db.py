@@ -4,6 +4,7 @@ import time
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 from fastapi.testclient import TestClient
 from unittest.mock import patch
 
@@ -18,9 +19,13 @@ from backend.services.ai.audit_log import record as audit_record
 from backend.auth import get_current_actor
 from backend.main import app
 
-# Shared in-memory SQLite engine that preserves tables across connections via URI
+# Shared in-memory SQLite engine using StaticPool so worker threads share one open connection
 TEST_DB_URL = "sqlite:///file:testdb?mode=memory&cache=shared&uri=true"
-test_engine = create_engine(TEST_DB_URL, connect_args={"check_same_thread": False})
+test_engine = create_engine(
+    TEST_DB_URL,
+    connect_args={"check_same_thread": False, "uri": True},
+    poolclass=StaticPool,
+)
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
 
 def override_get_db():
