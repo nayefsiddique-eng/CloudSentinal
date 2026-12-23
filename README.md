@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/branding/obsidian-banner.svg" alt="CLOUDSENTINEL — AWS security posture and risk" width="100%"/>
+</p>
+
 # ☁️ CloudSentinel
 
 **AI-Powered AWS Cloud Security Scanning, Risk Scoring & Safety-Gated Auto-Remediation Platform**
