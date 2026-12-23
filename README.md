@@ -12,7 +12,23 @@
 [![Vite](https://img.shields.io/badge/bundler-Vite%208-646CFF.svg)](https://vitejs.dev/)
 [![AWS SDK](https://img.shields.io/badge/aws-boto3-FF9900.svg)](https://aws.amazon.com/sdk-for-python/)
 [![Tests](https://img.shields.io/badge/tests-72%20passed-brightgreen.svg)]()
-[![License](https://img.shields.io/badge/license-MIT-lightgrey.svg)](LICENSE)
+
+---
+
+<!-- portfolio-project-index -->
+## Engineering at a glance
+
+*AWS posture management · Explainable findings · Remediation safety*
+
+| Discover | Prioritize | Respond |
+| :--- | :--- | :--- |
+| Read AWS resource configuration with scoped permissions. [Source](cloudsentinel-scan-permissions.json) | Apply detection rules and contextual risk scoring. [Source](backend) | Review findings and approval-gated remediation. [Source](frontend) |
+
+**Explore the repository**
+
+[Architecture](docs/Architecture.md) · [Evaluation](docs/Evaluation.md) · [Test suite](tests) · [Sample dataset](dataset) · [Operational handoff](HANDOFF.md)
+
+**Verification and scope:** Start with the [evaluation artifacts](evaluation) and [scan permissions template](cloudsentinel-scan-permissions.json). Use a disposable AWS environment for remediation testing; do not interpret local test results as an independent production security audit.
 
 ---
 
@@ -401,4 +417,4 @@ python evaluation/evaluate.py
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+The README identifies the intended MIT license; a standalone license file is not included in this checkout. Confirm the applicable terms before redistribution.
