@@ -1,4 +1,5 @@
-﻿import pytest
+﻿import json
+import pytest
 from unittest.mock import MagicMock, patch
 from backend.services.aws import s3, iam, ec2, cloudtrail, lambda_scanner
 
@@ -31,6 +32,82 @@ def test_is_bucket_public_false():
             }
         }
         mock_client.return_value = s3_mock
+        assert s3.is_bucket_public("test-bucket") is False
+
+
+def test_public_access_block_partial_config_returns_false():
+    with patch("backend.services.aws.s3.get_client") as mock_client:
+        s3_mock = MagicMock()
+        s3_mock.get_public_access_block.return_value = {
+            "PublicAccessBlockConfiguration": {"BlockPublicAcls": True}
+        }
+        mock_client.return_value = s3_mock
+        assert s3.get_public_access_block_status("test-bucket") is False
+
+
+def test_is_bucket_public_via_unconditioned_policy():
+    policy = {
+        "Version": "2012-10-17",
+        "Statement": [{"Effect": "Allow", "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::test-bucket/*"}],
+    }
+    with patch("backend.services.aws.s3.get_client") as mock_client:
+        s3_mock = MagicMock()
+        s3_mock.get_public_access_block.return_value = {
+            "PublicAccessBlockConfiguration": {
+                "BlockPublicAcls": False, "IgnorePublicAcls": False,
+                "BlockPublicPolicy": False, "RestrictPublicBuckets": False,
+            }
+        }
+        s3_mock.get_bucket_acl.return_value = {"Grants": []}
+        s3_mock.get_bucket_policy.return_value = {"Policy": json.dumps(policy)}
+        mock_client.return_value = s3_mock
+        assert s3.has_public_bucket_policy("test-bucket") is True
+        assert s3.is_bucket_public("test-bucket") is True
+
+
+def test_bucket_policy_with_restrictive_condition_not_public():
+    policy = {
+        "Version": "2012-10-17",
+        "Statement": [{
+            "Effect": "Allow",
+            "Principal": "*",
+            "Action": "s3:GetObject",
+            "Resource": "arn:aws:s3:::test-bucket/*",
+            "Condition": {"StringEquals": {"aws:PrincipalOrgID": "o-1234567890"}},
+        }],
+    }
+    with patch("backend.services.aws.s3.get_client") as mock_client:
+        s3_mock = MagicMock()
+        s3_mock.get_public_access_block.return_value = {
+            "PublicAccessBlockConfiguration": {
+                "BlockPublicAcls": False, "IgnorePublicAcls": False,
+                "BlockPublicPolicy": False, "RestrictPublicBuckets": False,
+            }
+        }
+        s3_mock.get_bucket_acl.return_value = {"Grants": []}
+        s3_mock.get_bucket_policy.return_value = {"Policy": json.dumps(policy)}
+        mock_client.return_value = s3_mock
+        assert s3.has_public_bucket_policy("test-bucket") is False
+        assert s3.is_bucket_public("test-bucket") is False
+
+
+def test_public_policy_mitigated_by_restrict_public_buckets():
+    policy = {
+        "Version": "2012-10-17",
+        "Statement": [{"Effect": "Allow", "Principal": {"AWS": "*"}, "Action": "s3:GetObject", "Resource": "arn:aws:s3:::test-bucket/*"}],
+    }
+    with patch("backend.services.aws.s3.get_client") as mock_client:
+        s3_mock = MagicMock()
+        s3_mock.get_public_access_block.return_value = {
+            "PublicAccessBlockConfiguration": {
+                "BlockPublicAcls": True, "IgnorePublicAcls": True,
+                "BlockPublicPolicy": False, "RestrictPublicBuckets": True,
+            }
+        }
+        s3_mock.get_bucket_acl.return_value = {"Grants": []}
+        s3_mock.get_bucket_policy.return_value = {"Policy": json.dumps(policy)}
+        mock_client.return_value = s3_mock
+        assert s3.has_public_bucket_policy("test-bucket") is True
         assert s3.is_bucket_public("test-bucket") is False
 
 
