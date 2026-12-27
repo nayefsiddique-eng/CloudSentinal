@@ -12,6 +12,17 @@ def list_security_groups() -> list:
     return response.get("SecurityGroups", [])
 
 
+def _has_public_cidr(permission: dict) -> bool:
+    """Return True when a security-group permission allows IPv4 0.0.0.0/0 or IPv6 ::/0."""
+    for ip_range in permission.get("IpRanges", []):
+        if ip_range.get("CidrIp", "") == "0.0.0.0/0":
+            return True
+    for ipv6_range in permission.get("Ipv6Ranges", []):
+        if ipv6_range.get("CidrIpv6", "") == "::/0":
+            return True
+    return False
+
+
 def find_open_risky_ports(security_group: dict) -> list:
     open_ports = []
 
@@ -22,14 +33,12 @@ def find_open_risky_ports(security_group: dict) -> list:
         if from_port is None or to_port is None:
             continue
 
-        for ip_range in permission.get("IpRanges", []):
-            cidr = ip_range.get("CidrIp", "")
-            if cidr != "0.0.0.0/0":
-                continue
+        if not _has_public_cidr(permission):
+            continue
 
-            for port, name in RISKY_PORTS.items():
-                if from_port <= port <= to_port:
-                    open_ports.append({"port": port, "service": name})
+        for port, name in RISKY_PORTS.items():
+            if from_port <= port <= to_port:
+                open_ports.append({"port": port, "service": name})
 
     return open_ports
 
@@ -39,13 +48,11 @@ def has_unrestricted_inbound(security_group: dict) -> bool:
         protocol = permission.get("IpProtocol")
         from_port = permission.get("FromPort")
 
-        for ip_range in permission.get("IpRanges", []):
-            cidr = ip_range.get("CidrIp", "")
-            if cidr != "0.0.0.0/0":
-                continue
+        if not _has_public_cidr(permission):
+            continue
 
-            if protocol == "-1" or from_port is None:
-                return True
+        if protocol == "-1" or from_port is None:
+            return True
 
     return False
 
