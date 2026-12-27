@@ -161,6 +161,27 @@ def test_has_unrestricted_inbound_false():
     assert ec2.has_unrestricted_inbound(sg) is False
 
 
+def test_find_open_risky_ports_ssh_open_ipv6():
+    sg = {
+        "IpPermissions": [
+            {"IpProtocol": "tcp", "FromPort": 22, "ToPort": 22,
+             "Ipv6Ranges": [{"CidrIpv6": "::/0"}]}
+        ]
+    }
+    result = ec2.find_open_risky_ports(sg)
+    assert {"port": 22, "service": "SSH"} in result
+
+
+def test_has_unrestricted_inbound_ipv6_true():
+    sg = {
+        "IpPermissions": [
+            {"IpProtocol": "-1",
+             "Ipv6Ranges": [{"CidrIpv6": "::/0"}]}
+        ]
+    }
+    assert ec2.has_unrestricted_inbound(sg) is True
+
+
 # --- CloudTrail tests ---
 
 def test_is_trail_logging_true():
